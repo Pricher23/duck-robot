@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+tools/
+
+duck_vision/models/*.task
+duck_vision/recordings/
+duck_vision/data/synthetic/
+samples/*.mp4
+duck_vision/models/*_synthetic.joblib
+duck_vision/reports/synthetic/
+
+.claude/
+
+_transfer/

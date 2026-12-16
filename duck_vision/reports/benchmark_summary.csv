@@ -1,0 +1,2 @@
+date,device,machine,profile,process_size,hand_every_n,num_poses,frames,capture_ms,pose_ms,lock_ms,hands_ms,classify_ms,total_ms,total_p95_ms,end_to_end_fps,processing_fps
+2026-12-15T09:49,pc_testvideo,AMD64,pc,320x240,1,2,300,12.46,15.23,0.00,5.66,0.01,20.92,34.75,30.0,47.8

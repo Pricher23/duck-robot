@@ -1,0 +1,5 @@
+model,cv_accuracy,test_accuracy,ms_per_prediction,fit_seconds,best_params
+kNN,0.9657,1.0000,0.485,0.3,"{'kneighborsclassifier__n_neighbors': 1, 'kneighborsclassifier__weights': 'uniform'}"
+MLP,0.9716,0.9895,0.191,3.9,{'mlpclassifier__alpha': 0.0001}
+SVM,0.9775,1.0000,0.808,1.7,"{'calibratedclassifiercv__estimator__C': 10, 'calibratedclassifiercv__estimator__gamma': 'scale'}"
+rules,nan,1.0000,nan,0.0,{}

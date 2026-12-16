@@ -1,0 +1,5 @@
+model,distance_m,test_samples,accuracy
+MLP,2.0,476,0.9895
+SVM,2.0,476,1.0000
+kNN,2.0,476,1.0000
+rules,2.0,476,1.0000

@@ -1,0 +1,48 @@
+===== kNN =====
+              precision    recall  f1-score   support
+
+        NONE       1.00      0.96      0.98        51
+   OPEN_PALM       0.99      1.00      0.99        74
+        FIST       0.99      1.00      0.99        85
+      V_SIGN       1.00      1.00      1.00        90
+
+    accuracy                           0.99       300
+   macro avg       0.99      0.99      0.99       300
+weighted avg       0.99      0.99      0.99       300
+
+===== MLP  (SAVED MODEL) =====
+              precision    recall  f1-score   support
+
+        NONE       1.00      0.98      0.99        51
+   OPEN_PALM       0.99      1.00      0.99        74
+        FIST       1.00      0.99      0.99        85
+      V_SIGN       0.99      1.00      0.99        90
+
+    accuracy                           0.99       300
+   macro avg       0.99      0.99      0.99       300
+weighted avg       0.99      0.99      0.99       300
+
+===== SVM =====
+              precision    recall  f1-score   support
+
+        NONE       1.00      0.98      0.99        51
+   OPEN_PALM       0.99      1.00      0.99        74
+        FIST       1.00      0.99      0.99        85
+      V_SIGN       0.99      1.00      0.99        90
+
+    accuracy                           0.99       300
+   macro avg       0.99      0.99      0.99       300
+weighted avg       0.99      0.99      0.99       300
+
+===== rules =====
+              precision    recall  f1-score   support
+
+        NONE       0.93      0.75      0.83        51
+   OPEN_PALM       0.93      1.00      0.96        74
+        FIST       0.94      1.00      0.97        85
+      V_SIGN       0.98      0.97      0.97        90
+
+    accuracy                           0.95       300
+   macro avg       0.94      0.93      0.93       300
+weighted avg       0.95      0.95      0.94       300
+

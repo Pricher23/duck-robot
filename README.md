@@ -1,16 +1,17 @@
 # DUCK: a gesture-controlled follower robot
 
-A webcam on a servo "neck" tracks a person, a 4WD mecanum robot follows them, and hand gestures switch modes.
-The computer-vision part (my contribution) is:
+A webcam on a servo "neck" tracks a person, a 4WD mecanum robot follows them, and hand gestures switch between modes.
 
-1. **Person detection + target lock**: MediaPipe Pose, plus my own appearance-based lock on the person who gave the FOLLOW gesture.
-2. **Pose-guided hand ROI**: wrist and elbow landmarks from Pose say where to crop the hands from the full-resolution frame, and the hand model runs only on those crops. It works at 1.5–3 m and is faster.
-3. **My own gesture classifier**: a dataset I recorded myself, kNN vs MLP vs SVM, accuracy, confusion matrix, accuracy vs distance, and a train-at-1 m / test-at-2 m generalisation test.
-4. **Visual servoing**: P-control of the neck from the person's horizontal offset; the body rotates when the neck passes a threshold; forward/back speed comes from the person's apparent size.
-5. **Robust state machine**, temporal smoothing, live debug overlay, and benchmarks (FPS / latency per stage on PC vs laptop vs Pi).
-6. **A classical (non-neural) second pipeline** on the same hand crops, built only from course methods (`classic_cv.py`): Gaussian blur → YCrCb colour space → skin threshold (seeded from the palm, or Otsu) → opening/closing → connected components → contour, convex hull, shape descriptors (circularity, solidity, Hu moments) → convexity defects = finger count → gesture. It runs next to the MLP so the two can be compared live and in `benchmark.py accuracy`. `cv_lab.py` shows every intermediate image (also histogram + Otsu, Canny, FFT magnitude).
+The computer vision part:
 
-See **CV_REPORT.md** for the full computer-vision write-up mapped to the course chapters.
+1. Person detection and target lock: MediaPipe Pose, plus my own colour based lock on the person who gave the FOLLOW gesture.
+2. Hand regions chosen from the pose: the wrist and elbow landmarks tell where to crop the hands from the full resolution frame, and the hand model runs only on those crops. This works at 1.5-3 m and is faster.
+3. My own gesture classifier: a dataset I recorded, kNN vs MLP vs SVM, confusion matrix, accuracy vs distance and a train at 1 m / test at 2 m experiment.
+4. Visual servoing: P-control of the neck from the person's horizontal offset. The body rotates when the neck turns past a threshold, and the forward speed comes from the person's apparent size.
+5. State machine, temporal smoothing, a live debug overlay, and benchmarks (FPS and time per stage on PC, laptop and Pi).
+6. A second, classical pipeline on the same hand crops, using only methods from the course (`classic_cv.py`): Gaussian blur, YCrCb colour space, skin threshold (from the palm colour, or Otsu), opening and closing, connected components, contour and convex hull with shape descriptors (circularity, solidity, Hu moments), and convexity defects to count fingers. It runs next to the MLP so the two can be compared live and in `benchmark.py accuracy`. `cv_lab.py` shows every intermediate image, plus the histogram with the Otsu threshold, Canny edges and the FFT magnitude.
+
+CV_REPORT.md has the full write-up of the computer vision part.
 
 ```mermaid
 flowchart LR
@@ -73,13 +74,13 @@ DUCK/
 
 | Gesture | Shape | Default action |
 |---|---|---|
-| V_SIGN | index + middle finger up | **follow**: lock onto this person and follow them |
-| FIST | closed fist | **stay**: body stays, neck keeps tracking |
-| OPEN_PALM | open hand, fingers up | **stop**: motors stop (neck still tracks); always wins |
+| V_SIGN | index + middle finger up | follow: lock onto this person and follow them |
+| FIST | closed fist | stay: body stays, neck keeps tracking |
+| OPEN_PALM | open hand, fingers up | stop: motors stop (neck still tracks); always wins |
 | NONE | anything else | nothing |
 
-Hold the hand **up** (wrist above the elbow) for ~0.4 s. Lowered hands are ignored on purpose.
-Keyboard: **Space** = emergency stop (latched), **Q/Esc** = quit, **R** = record, **W/S** forward/back, **A/D** strafe, **Z/C** rotate.
+Hold the hand up (wrist above the elbow) for ~0.4 s. Lowered hands are ignored on purpose.
+Keyboard: Space = emergency stop (latched), Q/Esc = quit, R = record, W/S forward/back, A/D strafe, Z/C rotate.
 
 ---
 
@@ -93,11 +94,11 @@ cd duck_vision
 ```
 No webcam yet? `..\.venv\Scripts\python.exe ..\samples\make_test_video.py` and then `main.py --mode dry_run --source ..\samples\test_person.mp4`.
 
-**Copy to the laptop:** copy the `DUCK` folder **without `.venv` and `tools`** (USB stick, or zip it), then run `setup_windows.ps1` on the laptop and set `profile: laptop` in `config.yaml`.
+Copy to the laptop: copy the `DUCK` folder without `.venv` and `tools` (USB stick, or zip it), then run `setup_windows.ps1` on the laptop and set `profile: laptop` in `config.yaml`.
 
 ## Setup on the Raspberry Pi (4B or 5)
 
-1. Flash **Raspberry Pi OS (64-bit, Bookworm)** with Raspberry Pi Imager. In the Imager settings: hostname **`duckpi`**, a username (below: `pi`), your phone hotspot's Wi-Fi, **SSH enabled**.
+1. Flash Raspberry Pi OS (64-bit, Bookworm) with Raspberry Pi Imager. In the Imager settings: hostname `duckpi`, a username (below: `pi`), your phone hotspot's Wi-Fi, SSH enabled.
 2. On the PC, copy the project (PowerShell; the archive keeps the models and your trained model, and leaves out the Windows-only `.venv`):
    ```powershell
    tar --exclude=.venv --exclude=tools --exclude=__pycache__ --exclude=.pytest_cache --exclude=recordings --exclude=.git -czf $env:TEMP\duck.tgz -C D:\Theo\Uni\ISR\CV DUCK
@@ -112,13 +113,13 @@ No webcam yet? `..\.venv\Scripts\python.exe ..\samples\make_test_video.py` and t
    cd ~/DUCK/duck_vision
    ../.venv/bin/python main.py --profile pi4 --mode local --headless
    ```
-4. Watch the overlay from the laptop or phone: **http://duckpi.local:8080/** (it has E-STOP / Record / Quit buttons).
+4. Watch the overlay from the laptop or phone: http://duckpi.local:8080/ (it has E-STOP / Record / Quit buttons).
 5. Optional autostart at boot: `bash setup_pi.sh --autostart pi4` (logs: `journalctl -u duck -f`).
 
 Updating code later: repeat step 2 (it overwrites the files and keeps `.venv`).
 Getting reports back: `scp pi@duckpi.local:~/DUCK/duck_vision/reports/benchmark_pi4.csv duck_vision\reports\`
 
-The exact pinned versions (`requirements.txt`) all have official **aarch64 wheels for Python 3.11** on PyPI, including `mediapipe==1.4.0`, so `pip install -r requirements.txt` works on the Pi as-is.
+The exact pinned versions (`requirements.txt`) all have official aarch64 wheels for Python 3.11 on PyPI, including `mediapipe==1.4.0`, so `pip install -r requirements.txt` works on the Pi as-is.
 
 ## Run modes (only `config.yaml` changes)
 
@@ -130,9 +131,9 @@ The exact pinned versions (`requirements.txt`) all have official **aarch64 wheel
 
 Each mode's camera source and command sink are in the `run_modes:` block; `--mode` and `--source` on the command line override them for one run.
 
-**Remote mode** (use it if the Pi is too slow): on the Pi run `cd ~/DUCK && .venv/bin/python pi_bridge/bridge.py`; on the laptop set `run_mode: remote` and `profile: laptop`, then run `main.py`. If the laptop disconnects, the bridge sends STOP immediately.
+Remote mode (use it if the Pi is too slow): on the Pi run `cd ~/DUCK && .venv/bin/python pi_bridge/bridge.py`; on the laptop set `run_mode: remote` and `profile: laptop`, then run `main.py`. If the laptop disconnects, the bridge sends STOP immediately.
 
-## HOW TO CHANGE THINGS
+## How to change settings
 
 All in `duck_vision/config.yaml` unless the table says otherwise. Restart `main.py` after editing.
 
@@ -148,7 +149,7 @@ All in `duck_vision/config.yaml` unless the table says otherwise. Restart `main.
 | make the body turn earlier | `body.turn_threshold_deg` (smaller) | `turn_threshold_deg: 12` |
 | use a 360° (continuous) neck servo | `neck.servo_type` | `servo_type: continuous` |
 | use a fixed camera (no neck) | `neck.neck_enabled` | `neck_enabled: false` |
-| move the neck servo to another pin | `duck_firmware.ino` → `NECK_PIN` | `const int NECK_PIN = 10;` then re-upload |
+| move the neck servo to another pin | `NECK_PIN` in `duck_firmware.ino` | `const int NECK_PIN = 10;` then re-upload |
 | change what a gesture does | `gesture_actions` block | `FIST: stop` |
 | add a new gesture | 1. give it a key in `CLASS_KEYS` in `collect_gestures.py`, e.g. `ord("4"): "THUMB_UP"`; 2. record it; 3. run `train_gestures.py` (needs `classifier: auto` or `ml`; the rules only know the 3 built-in gestures); 4. add it to `gesture_actions` | `THUMB_UP: speed_up` |
 | hold a gesture shorter / longer | `gestures.hold_seconds` (profiles can override it) | `hold_seconds: 0.3` |
@@ -159,7 +160,7 @@ All in `duck_vision/config.yaml` unless the table says otherwise. Restart `main.
 | make the skin mask accept more / fewer pixels | `classic_cv.skin_seed_std_factor` | `skin_seed_std_factor: 3.0` |
 | count shallower finger gaps | `classic_cv.defect_min_depth_fraction` (smaller) | `defect_min_depth_fraction: 0.09` |
 | remove bigger noise specks / fill bigger holes | `classic_cv.open_kernel` / `classic_cv.close_kernel` | `open_kernel: 7` |
-| compare kNN / MLP / SVM, or test 1 m → 2 m | `train_gestures.py` options | `py train_gestures.py --split distance` |
+| compare kNN / MLP / SVM, or test at 1 m / 2 m | `train_gestures.py` options | `py train_gestures.py --split distance` |
 | change the camera resolution | `camera.capture_width/height` | `capture_width: 800` / `capture_height: 600` |
 | make Pose faster | `vision.process_width/height` (or the profile) | `process_width: 256`, `process_height: 192` |
 | run the hand model less often | `vision.hand_every_n_frames` (or the profile) | `hand_every_n_frames: 3` |
@@ -168,7 +169,7 @@ All in `duck_vision/config.yaml` unless the table says otherwise. Restart `main.
 | use a video file instead of the webcam | `run_modes.dry_run.camera_source` or `--source` | `--source ..\samples\test_person.mp4` |
 | set the Arduino port by hand | `robot.serial_port` | `serial_port: COM5` or `/dev/ttyUSB0` |
 | use the ultrasonic sensor | `robot.ultrasonic_enabled`, `robot.safety_stop_cm` | `ultrasonic_enabled: true` |
-| allow drive + turn at the same time | `body.arc_turns_enabled` (only after the SIDES test!) and `body.pwm1_side` | `arc_turns_enabled: true` |
+| allow drive + turn at the same time | `body.arc_turns_enabled` (only after the SIDES test) and `body.pwm1_side` | `arc_turns_enabled: true` |
 | record the demo automatically | `display.record_on_start` | `record_on_start: true` |
 | change the overlay web port | `display.stream_port` | `stream_port: 8090` |
 | lock harder onto my clothes colour | `target_lock.appearance_weight`, `target_lock.min_match_score` | `min_match_score: 0.55` |
@@ -203,10 +204,10 @@ cd duck_vision
 
 ## Firmware
 
-Open `firmware/duck_firmware/duck_firmware.ino` in the Arduino IDE → board **Arduino UNO** → the CH340 COM port → Upload.
+Open `firmware/duck_firmware/duck_firmware.ino` in the Arduino IDE, choose the board Arduino UNO and the CH340 COM port, then Upload.
 Every setting is in the SETTINGS block at the top. Protocol (115200 baud, one line per command):
-`PING` → `PONG` · `MOVE FWD 150` · `DRIVE 150 0 FWD` · `STOP` · `NECK 90` · `NECKV 100` · `DIST` · `ULTRA 1 20` · `TEST` · `SIDES` · `INFO`.
-Watchdog: no valid command for 500 ms → motors stop.
+`PING` (answer `PONG`), `MOVE FWD 150`, `DRIVE 150 0 FWD`, `STOP`, `NECK 90`, `NECKV 100`, `DIST`, `ULTRA 1 20`, `TEST`, `SIDES`, `INFO`.
+Watchdog: if no valid command arrives for 500 ms, the motors stop.
 
 Compile check without the IDE (portable arduino-cli in `tools/`):
 `.\tools\arduino-cli\arduino-cli.exe compile --fqbn arduino:avr:uno --config-file tools\arduino-cli\arduino-cli.yaml firmware\duck_firmware`
@@ -215,15 +216,15 @@ Compile check without the IDE (portable arduino-cli in `tools/`):
 
 | Problem | Fix |
 |---|---|
-| **No COM port / "No Arduino serial port found"** | The UNO clone uses a **CH340** USB chip. Windows: install the CH340 driver (search "CH341SER" from wch.cn), then check Device Manager → Ports for "USB-SERIAL CH340 (COMx)". Try another USB cable: many USB-C cables are charge-only. Pi: `ls /dev/ttyUSB* /dev/ttyACM*`. |
-| **"Permission denied" on /dev/ttyUSB0 (Pi)** | `sudo usermod -aG dialout $USER`, then log out and in (setup_pi.sh does this). |
-| **Upload fails / "no PONG" / garbage** | **Unplug the Bluetooth module**: it sits on D0/D1 (RX/TX), the same lines as USB serial. Also close the Arduino Serial Monitor (only one program can open the port). |
-| **Robot does nothing for 2 s after start** | Normal: opening the serial port **resets the UNO** (DTR line). The program waits `robot.reset_wait_seconds` and sends PING until PONG. |
-| **Motors twitch / stop every half second** | The watchdog fires: commands arrive too slowly. Keep `robot.command_rate_hz` ≥ 8 and `heartbeat_seconds` ≤ 0.25. |
-| **Pi reboots or the webcam drops when the motors start** | Power: the Pi must run from the power bank only; the motors and servo run from the 2×18650 cells. Check `vcgencmd get_throttled` (0x0 = fine; 0x50005 = undervoltage). Charge the cells. On a Pi 5 with a 3 A bank, USB peripherals get only 600 mA in total: connect only the webcam and the Arduino. |
-| **Motors hum but don't turn** | Speed below what TT motors need: raise `drive_min_speed` / `turn_min_speed` / firmware `MIN_SPEED`, or charge the batteries. |
-| **Neck spins forever** | It is a 360° servo: set `neck.servo_type: continuous`, or `neck_enabled: false`. |
-| **Camera not found** | Another program uses the webcam (Teams/Zoom/browser). Try `camera_source: 1`. Windows: `camera.backend: msmf`. Pi: `v4l2-ctl --list-devices`. |
-| **Low FPS** | The program prints exactly what to lower (`[perf]` lines). Use the `pi4`/`pi5` profile, `show_window: false`, or remote mode. |
-| **Gestures not recognised far away** | Look at the cyan hand boxes in the overlay: no box = Pose doesn't see your wrist raised above the elbow. Box but "no hand" = too small/blurred: more light, `camera.capture_width: 800`, or record more training data at that distance. |
-| **`ImportError: libGL.so.1` on the Pi** | `sudo apt install libgl1` (setup_pi.sh does this). |
+| No COM port / "No Arduino serial port found" | The UNO clone uses a CH340 USB chip. Windows: install the CH340 driver (search "CH341SER" from wch.cn), then check Device Manager > Ports for "USB-SERIAL CH340 (COMx)". Try another USB cable: many USB-C cables are charge-only. Pi: `ls /dev/ttyUSB* /dev/ttyACM*`. |
+| "Permission denied" on /dev/ttyUSB0 (Pi) | `sudo usermod -aG dialout $USER`, then log out and in (setup_pi.sh does this). |
+| Upload fails / "no PONG" / garbage | Unplug the Bluetooth module: it sits on D0/D1 (RX/TX), the same lines as USB serial. Also close the Arduino Serial Monitor (only one program can open the port). |
+| Robot does nothing for 2 s after start | Normal: opening the serial port resets the UNO (DTR line). The program waits `robot.reset_wait_seconds` and sends PING until PONG. |
+| Motors twitch / stop every half second | The watchdog fires: commands arrive too slowly. Keep `robot.command_rate_hz` ≥ 8 and `heartbeat_seconds` ≤ 0.25. |
+| Pi reboots or the webcam drops when the motors start | Power: the Pi must run from the power bank only; the motors and servo run from the 2×18650 cells. Check `vcgencmd get_throttled` (0x0 = fine; 0x50005 = undervoltage). Charge the cells. On a Pi 5 with a 3 A bank, USB peripherals get only 600 mA in total: connect only the webcam and the Arduino. |
+| Motors hum but don't turn | Speed below what TT motors need: raise `drive_min_speed` / `turn_min_speed` / firmware `MIN_SPEED`, or charge the batteries. |
+| Neck spins forever | It is a 360° servo: set `neck.servo_type: continuous`, or `neck_enabled: false`. |
+| Camera not found | Another program uses the webcam (Teams/Zoom/browser). Try `camera_source: 1`. Windows: `camera.backend: msmf`. Pi: `v4l2-ctl --list-devices`. |
+| Low FPS | The program prints exactly what to lower (`[perf]` lines). Use the `pi4`/`pi5` profile, `show_window: false`, or remote mode. |
+| Gestures not recognised far away | Look at the cyan hand boxes in the overlay: no box = Pose doesn't see your wrist raised above the elbow. Box but "no hand" = too small/blurred: more light, `camera.capture_width: 800`, or record more training data at that distance. |
+| `ImportError: libGL.so.1` on the Pi | `sudo apt install libgl1` (setup_pi.sh does this). |
